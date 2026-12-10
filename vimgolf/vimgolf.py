@@ -516,6 +516,16 @@ def play(challenge, results=None):
                     item = '\\' + item  # Escape special keys ("<left>" -> "\<left>")
                 init_feedkeys.append(item)
             init_feedkeys = ''.join(init_feedkeys)
+            # Feed the keys from a timer when supported. Calling feedkeys() directly at
+            # startup intermittently hung Vim on GitHub Actions Windows runners. Feeding
+            # them from a timer did not.
+            init_feedkeys_cmd = (
+                'if has("timers") && has("lambda")'
+                ' | call timer_start(0, {{-> feedkeys("{0}", "t")}})'
+                ' | else'
+                ' | call feedkeys("{0}", "t")'
+                ' | endif'
+            ).format(init_feedkeys)
         except Exception:
             logger.exception('invalid init keys')
             write('Invalid keys: {}'.format(challenge.init_keys), color='red')
@@ -536,7 +546,7 @@ def play(challenge, results=None):
                 '-u', vimrc,    # vimgolf .vimrc
                 '-U', 'NONE',   # don't load .gvimrc
                 '-W', logfile,  # keylog file (overwrites existing)
-                '+call feedkeys("{}", "t")'.format(init_feedkeys),  # initial keys
+                '+' + init_feedkeys_cmd,  # initial keys
                 infile,
             ]
             if VimRunner.run(play_args) != Status.SUCCESS:
