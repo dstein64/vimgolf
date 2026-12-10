@@ -94,7 +94,7 @@ jobs:
         vim --version
 
     - name: Run Tests
-      timeout-minutes: 15
+      timeout-minutes: 5
       run: python -m unittest discover tests -v
 
     - name: Ensure Executable Runs
