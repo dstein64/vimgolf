@@ -64,7 +64,7 @@ jobs:
         # When the ref is empty, HEAD will be checked out.
         ref: ${{ github.event.inputs.git-ref }}
 
-    - name: Set up Python ${{ matrix.python-version }}
+    - name: Set Up Python ${{ matrix.python-version }}
       uses: actions/setup-python@v7
       with:
         python-version: ${{ matrix.python-version }}
@@ -87,7 +87,14 @@ jobs:
     # fails. Adding '$ErrorActionPreference = "Stop"' didn't resolve the issue. The issue is
     # avoided by using a separate step for each test command.
 
+    - name: Show Vim Version
+      shell: pwsh
+      run: |
+        (Get-Command vim).Source
+        vim --version
+
     - name: Run Tests
+      timeout-minutes: 15
       run: python -m unittest discover tests -v
 
     - name: Ensure Executable Runs
