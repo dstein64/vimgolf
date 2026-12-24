@@ -76,7 +76,7 @@ def scan_keys(raw_keys, ignore=None):
 
 # keystrokes that should not impact score (e.g., window focus)
 IGNORED_KEYSTROKES = {
-    b'\xfd\x35', # (35) KE_IGNORE
+    b'\xfd\x35', # (53) KE_IGNORE
     # Incidentally, CursorHold is triggered on GVIM move window
     b'\xfd\x60', # (96) KE_CURSORHOLD Move Window (GVIM)
     b'\xfd\x61', # (97) KE_NOP
