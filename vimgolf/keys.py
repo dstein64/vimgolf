@@ -82,7 +82,11 @@ IGNORED_KEYSTROKES = {
     b'\xfd\x61', # (97) KE_NOP
     b'\xfd\x62', # (98) KE_FOCUSGAINED Focus Gained (GVIM)
     b'\xfd\x63', # (99) KE_FOCUSLOST Focus Lost (GVIM)
+    b'\xfd\x64', # (100) KE_MOUSEMOVE
+    b'\xfd\x65', # (101) KE_MOUSEMOVE_XY
+    b'\xfd\x66', # (102) KE_CANCEL
     b'\xfd\x6d', # (109) KE_OSC
+    b'\xfd\x6e', # (110) KE_COMPLETE_DELAY
 }
 
 _KEYCODE_REPR_LOOKUP = {}
