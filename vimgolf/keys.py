@@ -45,17 +45,47 @@ class Trie:
 # * Core
 # ************************************************************
 
+# Vim logs a modifier as 0x80 KS_MODIFIER {mask}, followed by the key it modifies.
+KS_MODIFIER = 0xfc
+
+
+# Modifier mask bits are MOD_MASK_* from Vim's keymap.h. The order matches the
+# official vimgolf client.
+_MODIFIERS = (
+    (0x10, 'M-'),  # 0b00010000
+    (0x04, 'C-'),  # 0b00000100
+    (0x08, 'A-'),  # 0b00001000
+    (0x02, 'S-'),  # 0b00000010
+    (0x80, 'D-'),  # 0b10000000
+)
+_CLICKS = {
+    0x20: '2-',  # 0b00100000
+    0x40: '3-',  # 0b01000000
+    0x60: '4-',  # 0b01100000
+}
+_CLICKS_MASK = 0x60  # 0b01100000
+
+
+def _modifier_prefix(mask):
+    """Returns the prefix for a modifier mask (e.g., 'C-S-'), or '' if the mask has no known bits."""
+    prefix = ''.join(name for bit, name in _MODIFIERS if mask & bit)
+    return prefix + _CLICKS.get(mask & _CLICKS_MASK, '')
+
+
 # Vim records key presses using 1) a single byte or 2) a 0x80 byte
 # followed by two bytes.
 def scan_keys(raw_keys, ignore=None):
     """
     Scan the raw keypress representation saved by vim's -w, excluding the specified
-    keystrokes. Returns a tuple (keycodes, raw_keys) containing keycodes normalized
-    to two bytes (single bytes are padded), alongside the corresponding retained
-    raw keys.
+    keystrokes. Returns a tuple (keycodes, raw_keys) containing normalized keycodes,
+    alongside the corresponding retained raw keys. Ordinarily the returned
+    normalized keycodes are two bytes (single bytes are padded), but they can
+    be four or more bytes when merging a KS_MODIFIER keycode with the keycode
+    that follows it.
     """
     keycodes = []
     kept_raw = bytearray()
+    modifiers = b''
     tmp = list(reversed(raw_keys))
     while tmp:
         b0 = tmp.pop()
@@ -69,8 +99,14 @@ def scan_keys(raw_keys, ignore=None):
             raw = bytes((b0,))
         if ignore is not None and keycode in ignore:
             continue
-        keycodes.append(keycode)
         kept_raw.extend(raw)
+        if keycode[0] == KS_MODIFIER and _modifier_prefix(keycode[1]):
+            modifiers += keycode
+            continue
+        keycodes.append(modifiers + keycode)
+        modifiers = b''
+    if modifiers:
+        keycodes.append(modifiers)
     return keycodes, bytes(kept_raw)
 
 
@@ -173,24 +209,6 @@ _KEYCODE_REPR_LOOKUP.update({
     # Escaped literal 0x80
     b'\xfeX': '<0x80>',
 
-    # "These rarely-used modifiers should be combined with the next
-    #  stroke (like <S-Space>), but let's put them here for now"
-    b'\xfc\x02': '<S->',
-    b'\xfc\x04': '<C->',
-    b'\xfc\x06': '<C-S->',
-    b'\xfc\x08': '<A->',
-    b'\xfc\x0a': '<A-S->',
-    b'\xfc\x0c': '<C-A>',
-    b'\xfc\x0e': '<C-A-S->',
-    b'\xfc\x10': '<M->',
-    b'\xfc\x12': '<M-S->',
-    b'\xfc\x14': '<M-C->',
-    b'\xfc\x16': '<M-C-S->',
-    b'\xfc\x18': '<M-A->',
-    b'\xfc\x1a': '<M-A-S->',
-    b'\xfc\x1c': '<M-C-A>',
-    b'\xfc\x1e': '<M-C-A-S->',
-
     b'\xfd\x04': '<S-Up>',
     b'\xfd\x05': '<S-Down>',
     b'\xfd\x06': '<S-F1>',
@@ -258,6 +276,19 @@ _KEYCODE_REPR_LOOKUP.update({
 
 
 def get_keycode_repr(keycode):
+    prefix = _modifier_prefix(keycode[1]) if keycode[0] == KS_MODIFIER else ''
+    if prefix:
+        # keycode starts with a KS_MODIFIER keycode (see scan_keys()).
+        if len(keycode) == 2:
+            # Nothing follows the modifier (it was at the end of the log).
+            return '<' + prefix + '>'
+        # Name the keycode merged after the modifier, e.g., <C-V> or <C-Left>.
+        key = get_keycode_repr(keycode[2:])
+        if key == ' ':
+            key = 'Space'
+        elif key.startswith('<') and key.endswith('>'):
+            key = key[1:-1]
+        return '<' + prefix + key + '>'
     if keycode in _KEYCODE_REPR_LOOKUP:
         key = _KEYCODE_REPR_LOOKUP[keycode]
     else:
