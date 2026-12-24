@@ -251,6 +251,9 @@ _KEYCODE_REPR_LOOKUP.update({
     b'\xfd\x56': '<C-Right>',
     b'\xfd\x57': '<C-Home>',
     b'\xfd\x58': '<C-End>',
+
+    b'\xfd\x69': '<S-BS>',
+    b'\xfd\x6b': '<Esc>',
 })
 
 
