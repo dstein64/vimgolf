@@ -51,27 +51,29 @@ class Trie:
 KS_MODIFIER = 0xfc
 
 
-# Modifier mask bits are MOD_MASK_* from Vim's keymap.h. The order matches the
-# official vimgolf client.
+# (mod_mask, mod_flag, name) for each modifier, from mod_mask_table in Vim's misc2.c,
+# in the same order (matching the official vimgolf client's order). The values are
+# MOD_MASK_* from Vim's keymap.h. 2-/3-/4- share mod_mask 0x60, holding a click count.
+# The comments show mod_flag in binary.
 _MODIFIERS = (
-    (0x10, 'T-'),  # 0b00010000 (the official client uses M-, which is Alt in Vim; see igrigorik/vimgolf#409)
-    (0x04, 'C-'),  # 0b00000100
-    (0x08, 'A-'),  # 0b00001000
-    (0x02, 'S-'),  # 0b00000010
-    (0x80, 'D-'),  # 0b10000000
+    (0x08, 0x08, 'M-'),  # 0b00001000 (Alt)
+    (0x10, 0x10, 'T-'),  # 0b00010000 (Meta)
+    (0x04, 0x04, 'C-'),  # 0b00000100
+    (0x02, 0x02, 'S-'),  # 0b00000010
+    (0x60, 0x20, '2-'),  # 0b00100000
+    (0x60, 0x40, '3-'),  # 0b01000000
+    (0x60, 0x60, '4-'),  # 0b01100000
+    (0x80, 0x80, 'D-'),  # 0b10000000
 )
-_CLICKS = {
-    0x20: '2-',  # 0b00100000
-    0x40: '3-',  # 0b01000000
-    0x60: '4-',  # 0b01100000
-}
-_CLICKS_MASK = 0x60  # 0b01100000
 
 
-def _modifier_prefix(mask):
-    """Returns the prefix for a modifier mask (e.g., 'C-S-'), or '' if the mask has no known bits."""
-    prefix = ''.join(name for bit, name in _MODIFIERS if mask & bit)
-    return prefix + _CLICKS.get(mask & _CLICKS_MASK, '')
+def _modifier_prefix(modifiers):
+    """
+    Returns the prefix for a modifier mask (e.g., 'C-S-'), or '' if the mask has no
+    known bits.
+    """
+    return ''.join(
+        name for mod_mask, mod_flag, name in _MODIFIERS if (modifiers & mod_mask) == mod_flag)
 
 
 # Vim records key presses using 1) a single byte or 2) a 0x80 byte
