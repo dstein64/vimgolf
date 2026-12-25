@@ -54,7 +54,7 @@ KS_MODIFIER = 0xfc
 # Modifier mask bits are MOD_MASK_* from Vim's keymap.h. The order matches the
 # official vimgolf client.
 _MODIFIERS = (
-    (0x10, 'M-'),  # 0b00010000
+    (0x10, 'T-'),  # 0b00010000 (the official client uses M-, which is Alt in Vim; see igrigorik/vimgolf#409)
     (0x04, 'C-'),  # 0b00000100
     (0x08, 'A-'),  # 0b00001000
     (0x02, 'S-'),  # 0b00000010
@@ -301,7 +301,7 @@ def get_keycode_repr(keycode):
 
 
 # A key with modifier prefixes (e.g., "<S-Space>"). Group 1 is the key.
-_MODIFIED_KEY = re.compile(r'<(?:[MCASD234]-)+([^>]+)>', re.IGNORECASE)
+_MODIFIED_KEY = re.compile(r'<(?:[MTCASD234]-)+([^>]+)>', re.IGNORECASE)
 
 
 # Given a string of keycode representations, return a list of the comprising elements.
