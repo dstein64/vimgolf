@@ -354,6 +354,28 @@ def get_keycode_repr(keycode):
 # A key with modifier prefixes (e.g., "<S-Space>"). Group 1 is the key.
 _MODIFIED_KEY = re.compile(r'<(?:[MTCASD234]-)+([^>]+)>', re.IGNORECASE)
 
+# Key names from key_names_table in Vim's src/misc2.c, in the same order (Tab is listed
+# twice there). Some are only available in some Vim builds.
+# https://github.com/vim/vim/blob/0d4f7e5d27fe085379ab23957b2e80c29e77a451/src/misc2.c#L921
+_VIM_KEY_NAMES = (
+    'BackSpace', 'Bar', 'BS', 'Bslash', 'Cmd', 'CR', 'CSI', 'CursorHold', 'DecMouse', 'Del',
+    'Delete', 'Down', 'Drop', 'End', 'Enter', 'Esc', 'F1', 'F10', 'F11', 'F12', 'F13', 'F14',
+    'F15', 'F16', 'F17', 'F18', 'F19', 'F2', 'F20', 'F21', 'F22', 'F23', 'F24', 'F25', 'F26',
+    'F27', 'F28', 'F29', 'F3', 'F30', 'F31', 'F32', 'F33', 'F34', 'F35', 'F36', 'F37', 'F4',
+    'F5', 'F6', 'F7', 'F8', 'F9', 'FocusGained', 'FocusLost', 'Help', 'Home', 'Ignore', 'Ins',
+    'Insert', 'JsbMouse', 'k0', 'k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k7', 'k8', 'k9', 'kDel',
+    'kDivide', 'kEnd', 'kEnter', 'kHome', 'kInsert', 'kMinus', 'kMultiply', 'kPageDown',
+    'kPageUp', 'kPlus', 'kPoint', 'Left', 'LeftDrag', 'LeftMouse', 'LeftMouseNM', 'LeftRelease',
+    'LeftReleaseNM', 'LF', 'LineFeed', 'lt', 'MiddleDrag', 'MiddleMouse', 'MiddleRelease',
+    'Mouse', 'MouseDown', 'MouseMove', 'MouseUp', 'NetMouse', 'NewLine', 'NL', 'Nul', 'OSC',
+    'PageDown', 'PageUp', 'PasteEnd', 'PasteStart', 'Plug', 'PtermMouse', 'Return', 'Right',
+    'RightDrag', 'RightMouse', 'RightRelease', 'ScriptCmd', 'ScrollWheelDown',
+    'ScrollWheelLeft', 'ScrollWheelRight', 'ScrollWheelUp', 'SgrMouse', 'SgrMouseRelease',
+    'SNR', 'Space', 'Tab', 'Tab', 'Undo', 'Up', 'UrxvtMouse', 'X1Drag', 'X1Mouse', 'X1Release',
+    'X2Drag', 'X2Mouse', 'X2Release', 'xCSI', 'xDown', 'xEnd', 'xF1', 'xF2', 'xF3', 'xF4',
+    'xHome', 'xLeft', 'xOSC', 'xRight', 'xUp', 'zEnd', 'zHome',
+)
+
 
 # Given a string of keycode representations, return a list of the comprising elements.
 # E.g., tokenize_keycode_reprs('i<left>asd<esc>') == ['i', '<left>', 'a', 's', 'd', '<esc>']
@@ -361,7 +383,8 @@ _MODIFIED_KEY = re.compile(r'<(?:[MTCASD234]-)+([^>]+)>', re.IGNORECASE)
 # would be possible given the characters that follow. The input string should use "<lt>"
 # to disambiguate.
 # WARN: Not every name shown by get_keycode_repr() is accepted here (e.g.,
-# unknown keycodes shown as hex).
+# unknown keycodes shown as hex). Conversely, not every name accepted here is shown
+# by get_keycode_repr() (e.g., <BackSpace> is shown as <BS>).
 def tokenize_keycode_reprs(s):
     # WARN: This function is only called once per program run. Otherwise, the trie creation
     # should be factored out so that it's not repeated.
@@ -369,11 +392,7 @@ def tokenize_keycode_reprs(s):
     for item in _KEYCODE_REPR_LOOKUP.values():
         if item.startswith('<') and item.endswith('>'):
             special.add(item.lower())
-    # Add the keycodes listed in ":help keycodes" that aren't added yet.
-    special.update([
-        '<nul>', '<return>', '<enter>', '<esc>', '<space>', '<lt>',
-        '<bslash>', '<bar>', '<csi>', '<xcsi>', '<eol>',
-    ])
+    special.update('<' + name.lower() + '>' for name in _VIM_KEY_NAMES)
     # The code below assumes each special name is wrapped in "<" and ">".
     assert all(item.startswith('<') and item.endswith('>') for item in special)
     trie = Trie()

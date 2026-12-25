@@ -112,6 +112,10 @@ class TestVimgolf(unittest.TestCase):
             # the functionality from f911e25, which merges a modifier keycode with the keycode
             # that follows it (Vim logs <C-"> as a modifier keycode, then '"').
             PlaySpec('', '"', 'i<C-"><Esc>ZZ', True, 5),
+            # <BackSpace> is an alias for <BS> from Vim's key name table.
+            PlaySpec('', 'hell', 'ihello<BackSpace><Esc>ZZ', True, 10),
+            # Also make sure it's case insensitive.
+            PlaySpec('', 'hell', 'ihello<BaCkSpAcE><Esc>ZZ', True, 10),
         ]
         win_github_actions = sys.platform == 'win32' and 'GITHUB_ACTIONS' in os.environ
         if not win_github_actions:
