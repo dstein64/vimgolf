@@ -1,5 +1,7 @@
 """Maps keys recorded by vim to a printable representation"""
 
+import re
+
 # ************************************************************
 # * Utils
 # ************************************************************
@@ -298,11 +300,17 @@ def get_keycode_repr(keycode):
     return key
 
 
+# A key with modifier prefixes (e.g., "<S-Space>"). Group 1 is the key.
+_MODIFIED_KEY = re.compile(r'<(?:[MCASD234]-)+([^>]+)>', re.IGNORECASE)
+
+
 # Given a string of keycode representations, return a list of the comprising elements.
 # E.g., tokenize_keycode_reprs('i<left>asd<esc>') == ['i', '<left>', 'a', 's', 'd', '<esc>']
 # WARN: The character "<" is assumed to start a special sequence (e.g., "<esc>") if that
 # would be possible given the characters that follow. The input string should use "<lt>"
 # to disambiguate.
+# WARN: Not every name shown by get_keycode_repr() is accepted here (e.g.,
+# unknown keycodes shown as hex).
 def tokenize_keycode_reprs(s):
     # WARN: This function is only called once per program run. Otherwise, the trie creation
     # should be factored out so that it's not repeated.
@@ -315,13 +323,24 @@ def tokenize_keycode_reprs(s):
         '<nul>', '<return>', '<enter>', '<esc>', '<space>', '<lt>',
         '<bslash>', '<bar>', '<csi>', '<xcsi>', '<eol>',
     ])
+    # The code below assumes each special name is wrapped in "<" and ">".
+    assert all(item.startswith('<') and item.endswith('>') for item in special)
     trie = Trie()
     for item in special:
         trie.add(item)
+    # Key names that can follow modifier prefixes (e.g., "space" for "<S-Space>").
+    names = {item[1:-1] for item in special}
     result = []
     idx = 0
     while idx < len(s):
         if s[idx] == '<':
+            # A key with modifier prefixes (e.g., "<S-Space>" or "<C-S-V>"), where the key
+            # is a single character or a known name.
+            match = _MODIFIED_KEY.match(s, idx)
+            if match is not None and (len(match.group(1)) == 1 or match.group(1).lower() in names):
+                result.append(match.group(0))
+                idx = match.end()
+                continue
             match = trie.match(s, start=idx, key=lambda x: x.lower())
             if match is not None:
                 result.append(s[idx:idx + match])

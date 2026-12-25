@@ -513,7 +513,9 @@ def play(challenge, results=None):
                 elif item == '"':
                     item = '\\"'   # Replace '"' with '\"'
                 elif item.startswith('<') and item.endswith('>'):
-                    item = '\\' + item  # Escape special keys ("<left>" -> "\<left>")
+                    # Escape special keys ("<left>" -> "\<left>"), and any '"' in them
+                    # ("<C-">" -> "\<C-\">").
+                    item = '\\' + item.replace('"', '\\"')
                 init_feedkeys.append(item)
             init_feedkeys = ''.join(init_feedkeys)
             # Feed the keys from a timer when supported. Calling feedkeys() directly at

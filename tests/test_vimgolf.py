@@ -105,6 +105,9 @@ class TestVimgolf(unittest.TestCase):
             PlaySpec('hello world', 'hello', 'A<bs><bs><bs><bs><bs><esc>ZZ', False),
             PlaySpec('hello world', 'hllo world', '<space><Space>i<bs><Esc>XZZ', True),
             PlaySpec('hello world', 'hello\n\\|world', 'WXi<enter><bslash><BAR><Esc>ZZ', True),
+            # <S-Space> is used instead of <Space> for wider coverage: Vim logs it as a
+            # modifier keycode followed by a space, which are merged into one keystroke.
+            PlaySpec('', ' ', 'i<S-Space><Esc>ZZ', True),
         ]
         win_github_actions = sys.platform == 'win32' and 'GITHUB_ACTIONS' in os.environ
         if not win_github_actions:
