@@ -116,6 +116,9 @@ class TestVimgolf(unittest.TestCase):
             PlaySpec('', 'hell', 'ihello<BackSpace><Esc>ZZ', True, 10),
             # Also make sure it's case insensitive.
             PlaySpec('', 'hell', 'ihello<BaCkSpAcE><Esc>ZZ', True, 10),
+            # Checks that <C-C> pairs from init keys are not collapsed. Vim writes a typed
+            # <C-C> to its log twice, but not one from init keys.
+            PlaySpec('', 'hello', 'ihello<C-C><C-C>ZZ', True, 10),
         ]
         win_github_actions = sys.platform == 'win32' and 'GITHUB_ACTIONS' in os.environ
         if not win_github_actions:
