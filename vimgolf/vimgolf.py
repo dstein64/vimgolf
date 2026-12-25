@@ -95,17 +95,26 @@ LOG_LIMIT = 100
 # As of 2018, most browsers use a max of six connections per hostname.
 MAX_REQUEST_WORKERS = 6
 
-CONFIG_HOME = os.environ.get('XDG_CONFIG_HOME', os.path.join(USER_HOME, '.config'))
+def xdg_base_dir(name, default):
+    """
+    Returns $name, or default if $name is unset, empty, or not an absolute path
+    (per the XDG Base Directory spec).
+    """
+    path = os.environ.get(name, '')
+    return path if os.path.isabs(path) else default
+
+
+CONFIG_HOME = xdg_base_dir('XDG_CONFIG_HOME', os.path.join(USER_HOME, '.config'))
 VIMGOLF_CONFIG_PATH = os.path.join(CONFIG_HOME, 'vimgolf')
 os.makedirs(VIMGOLF_CONFIG_PATH, exist_ok=True)
 VIMGOLF_API_KEY_FILENAME = 'api_key'
 
-DATA_HOME = os.environ.get('XDG_DATA_HOME', os.path.join(USER_HOME, '.local', 'share'))
+DATA_HOME = xdg_base_dir('XDG_DATA_HOME', os.path.join(USER_HOME, '.local', 'share'))
 VIMGOLF_DATA_PATH = os.path.join(DATA_HOME, 'vimgolf')
 os.makedirs(VIMGOLF_DATA_PATH, exist_ok=True)
 VIMGOLF_ID_LOOKUP_FILENAME = 'id_lookup.json'
 
-CACHE_HOME = os.environ.get('XDG_CACHE_HOME', os.path.join(USER_HOME, '.cache'))
+CACHE_HOME = xdg_base_dir('XDG_CACHE_HOME', os.path.join(USER_HOME, '.cache'))
 VIMGOLF_CACHE_PATH = os.path.join(CACHE_HOME, 'vimgolf')
 os.makedirs(VIMGOLF_CACHE_PATH, exist_ok=True)
 
