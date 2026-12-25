@@ -90,28 +90,28 @@ class TestVimgolf(unittest.TestCase):
         self.assertEqual(version, RUBY_CLIENT_VERSION_COMPLIANCE)
 
     def test_play(self):
-        PlaySpec = namedtuple('PlaySpec', 'in_text out_text init_keys correct')
+        PlaySpec = namedtuple('PlaySpec', 'in_text out_text init_keys correct score')
         play_specs = [
-            PlaySpec('hello world', 'world', 'dWZZ', True),
-            PlaySpec('hello world', 'world', 'dWZQ', False),
-            PlaySpec('', 'hello world', 'ihello world<esc>ZZ', True),
-            PlaySpec('', 'hello world', 'ihello world<ESC>ZZ', True),
-            PlaySpec('', 'hello\nworld', 'ihello<cr>world<esc>ZZ', True),
-            PlaySpec('text', 'hello\nworld', 'ddihello<cr>world<esc>ZZ', True),
-            PlaySpec('hello world', '\thello world', '>>ZZ', True),
-            PlaySpec('\thello world', 'hello world', '<<ZZ', True),
-            PlaySpec('\thello world', 'hello world', '<lt><ZZ', True),
-            PlaySpec('hello world', 'hello', 'A<bs><bs><bs><bs><bs><bs><esc>ZZ', True),
-            PlaySpec('hello world', 'hello', 'A<bs><bs><bs><bs><bs><esc>ZZ', False),
-            PlaySpec('hello world', 'hllo world', '<space><Space>i<bs><Esc>XZZ', True),
-            PlaySpec('hello world', 'hello\n\\|world', 'WXi<enter><bslash><BAR><Esc>ZZ', True),
+            PlaySpec('hello world', 'world', 'dWZZ', True, 4),
+            PlaySpec('hello world', 'world', 'dWZQ', False, 4),
+            PlaySpec('', 'hello world', 'ihello world<esc>ZZ', True, 15),
+            PlaySpec('', 'hello world', 'ihello world<ESC>ZZ', True, 15),
+            PlaySpec('', 'hello\nworld', 'ihello<cr>world<esc>ZZ', True, 15),
+            PlaySpec('text', 'hello\nworld', 'ddihello<cr>world<esc>ZZ', True, 17),
+            PlaySpec('hello world', '\thello world', '>>ZZ', True, 4),
+            PlaySpec('\thello world', 'hello world', '<<ZZ', True, 4),
+            PlaySpec('\thello world', 'hello world', '<lt><ZZ', True, 4),
+            PlaySpec('hello world', 'hello', 'A<bs><bs><bs><bs><bs><bs><esc>ZZ', True, 10),
+            PlaySpec('hello world', 'hello', 'A<bs><bs><bs><bs><bs><esc>ZZ', False, 9),
+            PlaySpec('hello world', 'hllo world', '<space><Space>i<bs><Esc>XZZ', True, 8),
+            PlaySpec('hello world', 'hello\n\\|world', 'WXi<enter><bslash><BAR><Esc>ZZ', True, 9),
             # <S-Space> is used instead of <Space> for wider coverage: Vim logs it as a
             # modifier keycode followed by a space, which are merged into one keystroke.
-            PlaySpec('', ' ', 'i<S-Space><Esc>ZZ', True),
+            PlaySpec('', ' ', 'i<S-Space><Esc>ZZ', True, 5),
             # Checks that the '"' in <C-"> is escaped in the feedkeys() string. This also tests
             # the functionality from f911e25, which merges a modifier keycode with the keycode
             # that follows it (Vim logs <C-"> as a modifier keycode, then '"').
-            PlaySpec('', '"', 'i<C-"><Esc>ZZ', True),
+            PlaySpec('', '"', 'i<C-"><Esc>ZZ', True, 5),
         ]
         win_github_actions = sys.platform == 'win32' and 'GITHUB_ACTIONS' in os.environ
         if not win_github_actions:
@@ -121,13 +121,13 @@ class TestVimgolf(unittest.TestCase):
             # a backslash prior to <esc>. Perhaps this relates to the note under ":help dos-backslash":
             # "But when a backslash occurs before a special character (space, comma, backslash, etc.),
             # Vim removes the backslash."
-            play_specs.append(PlaySpec('', '"\\', 'i"\\<esc>ZZ', True))
+            play_specs.append(PlaySpec('', '"\\', 'i"\\<esc>ZZ', True, 6))
         # The following test fails on Windows (only under GitHub Actions), without hanging. The
         # backslash does not show up as an executed key.
         # TODO: If/when this passes in that scenario, the preceding test should also get updated
         # handling.
         # > Here are your keystrokes: ia"bc<Esc>ZZ
-        play_specs.append(PlaySpec('', 'a"b\\c', 'ia"b\\c<esc>ZZ', not win_github_actions))
+        play_specs.append(PlaySpec('', 'a"b\\c', 'ia"b\\c<esc>ZZ', not win_github_actions, 9))
 
         for play_spec in play_specs:
             challenge = Challenge(
@@ -148,13 +148,15 @@ class TestVimgolf(unittest.TestCase):
             self.assertEqual(status, Status.SUCCESS)
             self.assertEqual(results[-1].correct, play_spec.correct)
             self.assertEqual(len(results), 1)
-            expected_score = len(tokenize_keycode_reprs(play_spec.init_keys))
+            expected_score = play_spec.score
             if (win_github_actions
                     and not results[-1].correct
                     and '\\' in play_spec.init_keys):
                 # Account for backslash getting dropped on GitHub Actions on Windows.
                 expected_score -= play_spec.init_keys.count('\\')
             self.assertEqual(results[-1].score, expected_score)
+            # Also check that the tokenizer splits init_keys into the expected number of keys.
+            self.assertEqual(len(tokenize_keycode_reprs(play_spec.init_keys)), play_spec.score)
 
 
 if __name__ == '__main__':
