@@ -294,6 +294,37 @@ _KEYCODE_REPR_LOOKUP.update({
 
     b'\xfd\x69': '<S-BS>',
     b'\xfd\x6b': '<Esc>',
+
+    # The remaining names from key_names_table in Vim's misc2.c, with the codes Vim 9.1
+    # encodes them as. Some are only available in some Vim builds. Some are in
+    # IGNORED_KEYSTROKES, so they're filtered out before being shown.
+    b'\xfd\x35': '<Ignore>',
+    b'\xfd\x45': '<LeftMouseNM>',
+    b'\xfd\x46': '<LeftReleaseNM>',
+    b'\xfd\x51': '<xCSI>',
+    b'\xfd\x52': '<SNR>',
+    b'\xfd\x53': '<Plug>',
+    b'\xfd\x59': '<X1Mouse>',
+    b'\xfd\x5a': '<X1Drag>',
+    b'\xfd\x5b': '<X1Release>',
+    b'\xfd\x5c': '<X2Mouse>',
+    b'\xfd\x5d': '<X2Drag>',
+    b'\xfd\x5e': '<X2Release>',
+    b'\xfd\x5f': '<Drop>',
+    b'\xfd\x60': '<CursorHold>',
+    b'\xfd\x62': '<FocusGained>',
+    b'\xfd\x63': '<FocusLost>',
+    b'\xfd\x64': '<MouseMove>',
+    b'\xfd\x67': '<Cmd>',
+    b'\xfd\x68': '<ScriptCmd>',
+    b'PE': '<PasteEnd>',
+    b'PS': '<PasteStart>',
+    b'\xfb\x58': '<Mouse>',
+    b'\xf6\x58': '<DecMouse>',
+    b'\xf7\x58': '<NetMouse>',
+    b'\xed\x58': '<SgrMouse>',
+    b'\xec\x58': '<SgrMouseRelease>',
+    b'\xee\x58': '<UrxvtMouse>',
 })
 
 
