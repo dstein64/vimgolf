@@ -108,6 +108,10 @@ class TestVimgolf(unittest.TestCase):
             # <S-Space> is used instead of <Space> for wider coverage: Vim logs it as a
             # modifier keycode followed by a space, which are merged into one keystroke.
             PlaySpec('', ' ', 'i<S-Space><Esc>ZZ', True),
+            # Checks that the '"' in <C-"> is escaped in the feedkeys() string. This also tests
+            # the functionality from f911e25, which merges a modifier keycode with the keycode
+            # that follows it (Vim logs <C-"> as a modifier keycode, then '"').
+            PlaySpec('', '"', 'i<C-"><Esc>ZZ', True),
         ]
         win_github_actions = sys.platform == 'win32' and 'GITHUB_ACTIONS' in os.environ
         if not win_github_actions:
