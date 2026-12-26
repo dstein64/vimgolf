@@ -29,3 +29,10 @@ filetype indent on      " load indent file for specific file type
 set t_RV=               " http://bugs.debian.org/608242
                         " http://groups.google.com/group/vim_dev/browse_thread/
                         "        thread/9770ea844cec3282
+
+" Neovim doesn't support -Z (restricted mode). Disable the shell. This blocks commands
+" run through it (e.g., :!), but not ones that run a program directly, without a shell
+" (e.g., jobstart(['ls'])), or Lua.
+if has('nvim')
+  set shell=
+endif

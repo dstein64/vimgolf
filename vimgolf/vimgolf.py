@@ -446,6 +446,9 @@ class VimRunner:
             if vim_name == 'nvim-qt':
                 vim_args.append('--')
 
+            # Neovim doesn't support -Z (restricted mode). vimgolf.vimrc disables the shell instead.
+            if vim_name in ('nvim', 'nvim-qt'):
+                args = [arg for arg in args if arg != '-Z']
             vim_args.extend(args)
             subprocess.run(vim_args, check=True)
             # On Windows, vimgolf freezes when reading input after nvim's exit.
