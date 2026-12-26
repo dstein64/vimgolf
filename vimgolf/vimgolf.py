@@ -505,6 +505,7 @@ def play(challenge, results=None):
         if challenge.in_extension:
             infile += challenge.in_extension
         logfile = 'log'
+        ctrl_c_file = 'ctrl_c'
 
         try:
             # If there were init keys specified, we need to convert them to a
@@ -537,6 +538,12 @@ def play(challenge, results=None):
                 ' | call feedkeys("{0}", "t")'
                 ' | endif'
             ).format(init_feedkeys)
+            # Vim writes a typed <C-C> to its log twice (Vim #11541). Neovim did too until
+            # 0.13 (neovim/neovim@e6aba758b). Write -1 if the editor doesn't double <C-C>,
+            # or else the number of <C-C> in the init keys, which are not doubled.
+            ctrl_c_cmd = (
+                'call writefile([has("nvim-0.13") ? -1 : count("{0}", "\\<C-C>")], "{1}")'
+            ).format(init_feedkeys, ctrl_c_file)
         except Exception:
             logger.exception('invalid init keys')
             write('Invalid keys: {}'.format(challenge.init_keys), color='red')
@@ -558,6 +565,7 @@ def play(challenge, results=None):
                 '-U', 'NONE',   # don't load .gvimrc
                 '-W', logfile,  # keylog file (overwrites existing)
                 '+' + init_feedkeys_cmd,  # initial keys
+                '+' + ctrl_c_cmd,  # <C-C> info
                 infile,
             ]
             if VimRunner.run(play_args) != Status.SUCCESS:
@@ -569,8 +577,12 @@ def play(challenge, results=None):
             with open(logfile, 'rb') as _f:
                 # raw keypress representation saved by vim's -w
                 raw_keys = _f.read()
+            with open(ctrl_c_file, 'r') as f:
+                ctrl_c_skips = int(f.read())
+            if ctrl_c_skips < 0:
+                ctrl_c_skips = None  # The editor doesn't double <C-C>
 
-            keycodes, raw_keys = scan_keys(raw_keys, IGNORED_KEYSTROKES)
+            keycodes, raw_keys = scan_keys(raw_keys, IGNORED_KEYSTROKES, ctrl_c_skips)
 
             # list of human-readable key strings
             keycode_reprs = [get_keycode_repr(keycode) for keycode in keycodes]

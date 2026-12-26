@@ -78,7 +78,7 @@ def _modifier_prefix(modifiers):
 
 # Vim records key presses using 1) a single byte or 2) a 0x80 byte
 # followed by two bytes.
-def scan_keys(raw_keys, ignore=None):
+def scan_keys(raw_keys, ignore=None, ctrl_c_skips=None):
     """
     Scan the raw keypress representation saved by vim's -w, excluding the specified
     keystrokes. Returns a tuple (keycodes, raw_keys) containing normalized keycodes,
@@ -86,7 +86,12 @@ def scan_keys(raw_keys, ignore=None):
     normalized keycodes are two bytes (single bytes are padded), but they can
     be four or more bytes when merging a KS_MODIFIER keycode with the keycode
     that follows it.
+
+    Vim writes a typed <C-C> to its log twice (Vim #11541). If ctrl_c_skips is not
+    None, each <C-C><C-C> pair is collapsed to one <C-C>, skipping the first
+    ctrl_c_skips <C-C> (e.g., ones from init keys, which are not doubled).
     """
+    ctrl_c = 0x03  # Unpadded (no leading 0x00)
     keycodes = []
     kept_raw = bytearray()
     modifiers = b''
@@ -101,6 +106,11 @@ def scan_keys(raw_keys, ignore=None):
         else:
             keycode = to_bytes(b0)
             raw = bytes((b0,))
+        if b0 == ctrl_c and ctrl_c_skips is not None:
+            if ctrl_c_skips:
+                ctrl_c_skips -= 1  # From init keys, not doubled
+            elif tmp and tmp[-1] == ctrl_c:
+                tmp.pop()  # Drop the duplicate that follows a typed <C-C>
         if ignore is not None and keycode in ignore:
             continue
         kept_raw.extend(raw)

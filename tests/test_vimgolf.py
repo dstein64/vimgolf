@@ -11,7 +11,11 @@ from vimgolf.html import (
     get_text,
     parse_html,
 )
-from vimgolf.keys import tokenize_keycode_reprs
+from vimgolf.keys import (
+    IGNORED_KEYSTROKES,
+    scan_keys,
+    tokenize_keycode_reprs,
+)
 from vimgolf.vimgolf import (
     Challenge,
     format_,
@@ -164,6 +168,52 @@ class TestVimgolf(unittest.TestCase):
             self.assertEqual(results[-1].score, expected_score)
             # Also check that the tokenizer splits init_keys into the expected number of keys.
             self.assertEqual(len(tokenize_keycode_reprs(play_spec.init_keys)), play_spec.score)
+
+    def test_scan_keys(self):
+        # (raw_keys, ctrl_c_skips, expected keycodes, expected raw keys)
+        ScanSpec = namedtuple('ScanSpec', 'raw_keys ctrl_c_skips keycodes kept_raw')
+        c = b'\x03'  # <C-C>
+        scan_specs = [
+            # A single byte is padded.
+            ScanSpec(b'V', None, [b'\x00V'], b'V'),
+            # A 3-byte code (<Left>) is kept without its 0x80.
+            ScanSpec(b'\x80kl', None, [b'kl'], b'\x80kl'),
+            # Ignored keys (<FocusGained>) are removed from both.
+            ScanSpec(b'a\x80\xfd\x62b', None, [b'\x00a', b'\x00b'], b'ab'),
+            # A modifier is merged with the key that follows it (<C-V>).
+            ScanSpec(b'\x80\xfc\x04v', None, [b'\xfc\x04\x00v'], b'\x80\xfc\x04v'),
+            # Stacked modifiers are all merged with the key that follows them (<C-S-V>).
+            ScanSpec(
+                b'\x80\xfc\x04\x80\xfc\x02v', None,
+                [b'\xfc\x04\xfc\x02\x00v'], b'\x80\xfc\x04\x80\xfc\x02v'),
+            # A modifier at the end of the log is kept alone.
+            ScanSpec(b'a\x80\xfc\x04', None, [b'\x00a', b'\xfc\x04'], b'a\x80\xfc\x04'),
+            # A modifier mask with no known bits is not merged.
+            ScanSpec(b'\x80\xfc\x01v', None, [b'\xfc\x01', b'\x00v'], b'\x80\xfc\x01v'),
+            # <C-C> pairs are not collapsed when ctrl_c_skips is None.
+            ScanSpec(b'i' + c * 2, None, [b'\x00i', b'\x00' + c, b'\x00' + c], b'i' + c * 2),
+            # A <C-C> pair is collapsed to one <C-C>.
+            ScanSpec(b'i' + c * 2 + b'Z', 0, [b'\x00i', b'\x00' + c, b'\x00Z'], b'i' + c + b'Z'),
+            # Two pairs are collapsed to two <C-C>.
+            ScanSpec(b'i' + c * 4, 0, [b'\x00i'] + [b'\x00' + c] * 2, b'i' + c * 2),
+            # Three <C-C> are collapsed to two (a pair, then a single <C-C>).
+            ScanSpec(b'i' + c * 3, 0, [b'\x00i'] + [b'\x00' + c] * 2, b'i' + c * 2),
+            # A single <C-C> at the end of the log is kept.
+            ScanSpec(b'i' + c, 0, [b'\x00i', b'\x00' + c], b'i' + c),
+            # The first ctrl_c_skips <C-C> are not collapsed.
+            ScanSpec(
+                c * 2 + b'i' + c * 2, 2,
+                [b'\x00' + c] * 2 + [b'\x00i', b'\x00' + c], c * 2 + b'i' + c),
+            ScanSpec(c * 3, 1, [b'\x00' + c] * 2, c * 2),
+            # A 3-byte code ending in 0x03 is not merged with a <C-C> that follows it.
+            ScanSpec(
+                b'\x80\xf2\x03' + c, 0, [b'\xf2\x03', b'\x00' + c], b'\x80\xf2\x03' + c),
+        ]
+        for scan_spec in scan_specs:
+            keycodes, kept_raw = scan_keys(
+                scan_spec.raw_keys, IGNORED_KEYSTROKES, scan_spec.ctrl_c_skips)
+            self.assertEqual(keycodes, scan_spec.keycodes, scan_spec)
+            self.assertEqual(kept_raw, scan_spec.kept_raw, scan_spec)
 
 
 if __name__ == '__main__':
