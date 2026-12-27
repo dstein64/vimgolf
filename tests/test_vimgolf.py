@@ -4,6 +4,7 @@ from collections import namedtuple
 import os
 import sys
 import unittest
+from unittest.mock import patch
 
 from vimgolf.html import (
     get_element_by_id,
@@ -27,6 +28,8 @@ from vimgolf.vimgolf import (
     RUBY_CLIENT_VERSION_COMPLIANCE,
     set_api_key,
     Status,
+    VIMGOLF_API_KEY_FILENAME,
+    VIMGOLF_CONFIG_PATH,
 )
 
 # XXX: The current tests are limited, only checking that some commands can run
@@ -49,16 +52,20 @@ class TestVimgolf(unittest.TestCase):
     def test_version_command(self):
         self.assertEqual(main(['vimgolf', 'version']), 0)
 
-    def test_config_command(self):
+    def test_setup_command(self):
         # WARN: This modifies the existing key, which is restored by
         # tearDownClass().
-        self.assertEqual(main(['vimgolf', 'config']), 0)
         # The following key is not valid, but it's of the correct form.
         key = '00000000000000000000000000000000'
-        self.assertEqual(main(['vimgolf', 'config', key]), 0)
-        self.assertEqual(main(['vimgolf', 'config']), 0)
+        with patch('builtins.input', return_value=key):
+            self.assertEqual(main(['vimgolf', 'setup']), 0)
+        self.assertEqual(get_api_key(), key)
+        if sys.platform != 'win32':
+            path = os.path.join(VIMGOLF_CONFIG_PATH, VIMGOLF_API_KEY_FILENAME)
+            self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
         malformed_key = '0'
-        self.assertNotEqual(main(['vimgolf', 'config', malformed_key]), 0)
+        with patch('builtins.input', return_value=malformed_key):
+            self.assertNotEqual(main(['vimgolf', 'setup']), 0)
 
     def test_list_command(self):
         self.assertEqual(main(['vimgolf', 'list']), 0)

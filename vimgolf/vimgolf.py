@@ -361,12 +361,13 @@ def get_api_key():
 def set_api_key(api_key):
     api_key_path = os.path.join(VIMGOLF_CONFIG_PATH, VIMGOLF_API_KEY_FILENAME)
     with open(api_key_path, 'w') as f:
+        os.chmod(api_key_path, 0o600)  # only accessible by the owner
         f.write(api_key)
 
 
 def show_api_key_help():
     write('An API key can be obtained from vimgolf.com', color='yellow')
-    write('Please run "vimgolf config API_KEY" to set your API key', color='yellow')
+    write('Please run "vimgolf setup" to set your API key', color='yellow')
 
 
 def show_api_key_error():
@@ -938,22 +939,14 @@ def diff(challenge_id):
     return Status.SUCCESS
 
 
-def config(api_key=None):
-    logger.info('config(...)')
-    if api_key is not None and not validate_api_key(api_key):
+def setup():
+    logger.info('setup()')
+    write('An API key can be obtained from vimgolf.com', color='yellow')
+    api_key = input_loop('API key: ')
+    if not validate_api_key(api_key):
         show_api_key_error()
         return Status.FAILURE
-
-    if api_key:
-        set_api_key(api_key)
-        return Status.SUCCESS
-
-    api_key = get_api_key()
-    if api_key:
-        write(api_key)
-    else:
-        show_api_key_help()
-
+    set_api_key(api_key)
     return Status.SUCCESS
 
 
@@ -973,7 +966,7 @@ def main(argv=None):
     help_message = (
         'Commands:\n'
         '  vimgolf [help]                # display this help and exit\n'
-        '  vimgolf config [API_KEY]      # configure your vimgolf.com credentials\n'
+        '  vimgolf setup                 # configure your vimgolf.com credentials\n'
         '  vimgolf local IN OUT [KEYS]   # launch local challenge\n'
         '  vimgolf put CHALLENGE [KEYS]  # launch vimgolf.com challenge\n'
         '  vimgolf list [PAGE][:LIMIT]   # list vimgolf.com challenges\n'
@@ -1030,14 +1023,13 @@ def main(argv=None):
             status = Status.FAILURE
         else:
             status = diff(argv[2])
-    elif command == 'config':
-        if not len(argv) in (2, 3):
-            usage = 'Usage: "vimgolf config [API_KEY]"'
+    elif command == 'setup':
+        if len(argv) != 2:
+            usage = 'Usage: "vimgolf setup"'
             write(usage, stream=sys.stderr, color='red')
             status = Status.FAILURE
         else:
-            api_key = argv[2] if len(argv) == 3 else None
-            status = config(api_key)
+            status = setup()
     elif command == 'version':
         write(__version__)
         status = Status.SUCCESS

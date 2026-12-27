@@ -50,7 +50,7 @@ $ python3 -m vimgolf
 
 ```text
   vimgolf [help]                # display this help and exit
-  vimgolf config [API_KEY]      # configure your VimGolf credentials
+  vimgolf setup                 # configure your VimGolf credentials
   vimgolf local IN OUT [KEYS]   # launch local challenge
   vimgolf put CHALLENGE [KEYS]  # launch vimgolf.com challenge
   vimgolf list [PAGE][:LIMIT]   # list vimgolf.com challenges
